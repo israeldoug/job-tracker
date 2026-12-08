@@ -25,6 +25,12 @@ python3 tests/test_api.py # TESTS PASS
 - Ticket progress labels (Applied / Screening / Interview / Offer) are spaced with side padding so SCREENING and INTERVIEW never crowd.
 - Add job, station filters, two-tap Delete, stats, toasts, header clock. No libraries, no web fonts.
 
+## Screenshots
+
+![Desktop](screenshots/desktop.png)
+
+![Mobile](screenshots/mobile.png)
+
 ## Stack
 
 Python 3 stdlib HTTP server + SQLite + HTML/CSS/JS. Real CRUD, validation, stats.
