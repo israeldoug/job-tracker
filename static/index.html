@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0D0F12">
+  <title>Job Tracker · Route Map</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230D0F12'/%3E%3Cpath d='M8 16h14M17 10l6 6-6 6' fill='none' stroke='%23FFD60A' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+  <header class="band">
+    <div class="wrap band-top">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>
+      </span>
+      <div class="brand-text">
+        <h1>Job Tracker</h1>
+        <p class="sub">Route map · tap a station to filter</p>
+      </div>
+      <div class="board" aria-hidden="true">
+        <span class="board-time" id="boardTime">--:--</span>
+        <span class="board-date" id="boardDate">---</span>
+      </div>
+    </div>
+
+    <div class="route-wrap">
+    <nav class="wrap route-scroll" aria-label="Filter jobs by stage">
+      <div id="stats" class="route-map">
+        <span class="track" aria-hidden="true"><span class="track-fill"></span></span>
+        <span class="train" aria-hidden="true"></span>
+        <button type="button" class="station s-all on" data-filter="all" aria-pressed="true" style="--d:0s">
+          <span class="node"><b data-count="total">0</b></span><span class="name">All</span></button>
+        <button type="button" class="station s-applied" data-filter="applied" aria-pressed="false" style="--d:.06s">
+          <span class="node"><b data-count="applied">0</b></span><span class="name">Applied</span></button>
+        <button type="button" class="station s-screening" data-filter="screening" aria-pressed="false" style="--d:.12s">
+          <span class="node"><b data-count="screening">0</b></span><span class="name">Screening</span></button>
+        <button type="button" class="station s-interview" data-filter="interview" aria-pressed="false" style="--d:.18s">
+          <span class="node"><b data-count="interview">0</b></span><span class="name">Interview</span></button>
+        <button type="button" class="station s-offer" data-filter="offer" aria-pressed="false" style="--d:.24s">
+          <span class="node"><b data-count="offer">0</b></span><span class="name">Offer</span></button>
+        <button type="button" class="station s-rejected" data-filter="rejected" aria-pressed="false" style="--d:.3s">
+          <span class="node"><b data-count="rejected">0</b></span><span class="name">Rejected</span></button>
+      </div>
+    </nav>
+    </div>
+  </header>
+
+  <main class="wrap page">
+    <details id="addPanel" class="pass" open>
+      <summary>
+        <span class="kicker">Boarding pass · new application</span>
+        <h2 class="h2">Add job</h2>
+        <span class="chev" aria-hidden="true"></span>
+      </summary>
+      <div class="perf" aria-hidden="true"></div>
+      <form id="addForm" class="fields">
+        <label class="field"><span>Company</span>
+          <input name="company" required autocomplete="organization" placeholder="Acme Corp"></label>
+        <label class="field"><span>Role</span>
+          <input name="role" required autocomplete="off" placeholder="Frontend Engineer"></label>
+        <div class="row">
+          <label class="field"><span>Status</span>
+            <select name="status">
+              <option value="applied">Applied</option>
+              <option value="screening">Screening</option>
+              <option value="interview">Interview</option>
+              <option value="offer">Offer</option>
+              <option value="rejected">Rejected</option>
+            </select></label>
+          <label class="field"><span>Applied on</span>
+            <input name="applied_on" type="date"></label>
+        </div>
+        <label class="field"><span>Link</span>
+          <input name="link" inputmode="url" placeholder="https://"></label>
+        <label class="field"><span>Salary</span>
+          <input name="salary" placeholder="NGN / $"></label>
+        <label class="field"><span>Notes</span>
+          <textarea name="notes" rows="3" placeholder="Recruiter, next step, anything to remember"></textarea></label>
+        <div class="form-foot">
+          <button type="submit" class="btn primary">Save job</button>
+          <span id="msg" class="msg" role="status"></span>
+        </div>
+      </form>
+    </details>
+
+    <section class="list" aria-labelledby="listTitle">
+      <div class="list-head">
+        <h2 id="listTitle" class="h2">All jobs</h2>
+        <span id="jobCount" class="count">0</span>
+      </div>
+      <div id="jobs" class="jobs"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span class="toast-k"></span><span class="toast-v"></span>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
