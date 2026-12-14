@@ -140,6 +140,14 @@ function busyInit(){
       var submitter = e.submitter || form.querySelector('button[type="submit"].btn-primary');
       if(!submitter) return;
       var action = submitter.value || '';
+      // Preserve the clicked action even though buttons are disabled below:
+      // a disabled submit button is omitted from the submitted form data.
+      if(submitter.name && action && !form.querySelector('input[name="'+submitter.name+'"][data-busy-action]')){
+        var hiddenAction = document.createElement('input');
+        hiddenAction.type = 'hidden'; hiddenAction.name = submitter.name; hiddenAction.value = action;
+        hiddenAction.setAttribute('data-busy-action', '1');
+        form.insertBefore(hiddenAction, form.firstChild);
+      }
       var note = form.querySelector('.busy-note');
       if(!note){
         note = document.createElement('p');
