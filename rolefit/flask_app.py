@@ -81,6 +81,31 @@ details.expander .exp-body { padding: 0 16px 16px; }
 .panel { display: none; }
 .panel.on { display: block; }
 .field { margin: 0 0 16px 0; }
+/* Responsive fixes (Flask only; loaded after atelier.css; approved design unchanged) */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
+body { background: #F4EEE3; }
+.block-container { margin: 0 auto; width: 100%; }
+input[type="file"], textarea.ta, .chip, .copy-btn, .uploader, .rolefit-card, details.expander, .panel, .field { max-width: 100%; }
+input[type="file"] { width: 100%; font-size: 16px; }
+.chip, .summary-text, .small-note, .note-ok, .amber-note, .exp-body li, .exp-body p { overflow-wrap: anywhere; }
+.how-row .rolefit-card { min-width: 0; }
+@media (max-width: 640px) {
+  .block-container { padding: 1.25rem 16px 40px 16px !important; }
+  .btn-row { flex-direction: column; gap: 0; }
+  .btn-row .btn { flex: none; width: 100%; }
+  .how-row .rolefit-card { width: 100% !important; padding: 16px; }
+  .score-numeral { font-size: 56px !important; }
+}
+@media (max-width: 400px) { .nw { display: inline; } }
+@media (max-width: 380px) { .copy-btn { width: 100%; min-width: 0; } }
+/* Busy feedback while a form submits (the AI check can take a few seconds) */
+.busy-note { display: none; margin: 12px 0; padding: 12px 16px; border-radius: 10px; background: #FFF3E0; border: 1.5px solid #1B1713; font-weight: 600; }
+.busy-note.on { display: block; }
+.busy-spinner { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; border-radius: 50%; border: 3px solid rgba(27,23,19,.25); border-top-color: #1B1713; animation: rolefit-spin .8s linear infinite; }
+@keyframes rolefit-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .busy-spinner { animation: none; } }
+.btn[disabled] { opacity: .65; cursor: wait; }
 """
 
 _TABS_JS = """
@@ -109,6 +134,44 @@ function countInit(taId, countId){
 }
 segInit('cvGroup'); segInit('jobGroup');
 countInit('cv_paste', 'cv_count'); countInit('job_paste', 'job_count');
+function busyInit(){
+  document.querySelectorAll('form').forEach(function(form){
+    form.addEventListener('submit', function(e){
+      var submitter = e.submitter || form.querySelector('button[type="submit"].btn-primary');
+      if(!submitter) return;
+      var action = submitter.value || '';
+      var note = form.querySelector('.busy-note');
+      if(!note){
+        note = document.createElement('p');
+        note.className = 'busy-note';
+        note.setAttribute('role', 'status');
+        note.setAttribute('aria-live', 'polite');
+        submitter.parentNode.insertBefore(note, submitter);
+      }
+      var msg = action === 'ai' ? 'Analyzing with AI - this can take a few seconds. Please keep this page open...'
+              : action === 'analyze' ? 'Analyzing your match...'
+              : 'Working...';
+      note.innerHTML = '<span class="busy-spinner" aria-hidden="true"></span> ' + msg;
+      note.classList.add('on');
+      form.setAttribute('aria-busy', 'true');
+      form.querySelectorAll('button[type="submit"]').forEach(function(b){
+        if(!b.dataset.origText) b.dataset.origText = b.textContent;
+        b.disabled = true;
+      });
+      submitter.textContent = action === 'ai' ? 'Analyzing with AI...' : 'Working...';
+      if(note.scrollIntoView) note.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    });
+  });
+}
+busyInit();
+window.addEventListener('pageshow', function(){
+  document.querySelectorAll('button[type="submit"][disabled]').forEach(function(b){
+    b.disabled = false;
+    if(b.dataset.origText) b.textContent = b.dataset.origText;
+  });
+  document.querySelectorAll('.busy-note.on').forEach(function(n){ n.classList.remove('on'); });
+  document.querySelectorAll('form[aria-busy="true"]').forEach(function(f){ f.removeAttribute('aria-busy'); });
+});
 </script>
 """
 
@@ -200,7 +263,7 @@ def _home() -> str:
 
 
 def _input(cv_text="", job_text="", cv_error=None, job_error=None, sample_title=None,
-           cv_file_note=None, job_file_note=None) -> str:
+           cv_file_note=None, job_file_note=None, sample_index=None) -> str:
     cv_esc = html.escape(cv_text)
     job_esc = html.escape(job_text)
     cv_err = f'<div class="amber-note">⚠ {html.escape(cv_error)}</div>' if cv_error else ""
@@ -211,6 +274,7 @@ def _input(cv_text="", job_text="", cv_error=None, job_error=None, sample_title=
         f'<div class="note-ok">✓ {html.escape(sample_title)} added — review it, then press Analyze match.</div>'
         if sample_title else ""
     )
+    sample_href = url_for("input_screen", sample=1, exclude=sample_index) if sample_index is not None else url_for("input_screen", sample=1)
     body = f"""
 <div class="tape-strip" aria-hidden="true"></div>
 <p class="wordmark">Role<b>Fit</b></p>
@@ -246,7 +310,7 @@ def _input(cv_text="", job_text="", cv_error=None, job_error=None, sample_title=
 </div>
 {sample_note}
 <button class="btn btn-primary" type="submit" name="action" value="analyze">Analyze match</button>
-<button class="btn btn-default" type="submit" name="action" value="sample" formaction="{url_for('input_screen', sample=1)}" formmethod="get" formenctype="application/x-www-form-urlencoded">Try sample data</button>
+<a class="btn btn-default" href="{sample_href}">Try sample data</a>
 </form>
 <div class="back-link"><a href="{url_for('home')}">← Back</a></div>
 """
@@ -321,9 +385,17 @@ def _results(result, cv_text, job_text, ai_result=None, ai_error=None) -> str:
                     f"<li>{html.escape(str(b))}</li>" for b in ai_result["tailored_bullets"]
                 ) + "</ul>"
             ai_html += '<p class="small-note">AI result is an estimate. Keep the offline score above as your baseline.</p>'
+            ai_html += f"""
+<form method="post" action="{url_for('analyze')}">
+  <input type="hidden" name="cv_paste" value="{html.escape(cv_text, quote=True)}">
+  <input type="hidden" name="job_paste" value="{html.escape(job_text, quote=True)}">
+  <button class="btn btn-primary" type="submit" name="action" value="ai">Run AI check again</button>
+</form>
+"""
     else:
-        ai_html = '<p class="small-note">AI mode: add GEMINI_API_KEY in Streamlit Secrets to enable. Offline scoring works without it.</p>'
+        ai_html = '<p class="small-note">AI check is not switched on for this deployment right now. Offline scoring above still works.</p>'
     ai_err = f'<div class="amber-note">{html.escape(ai_error)}</div>' if ai_error else ""
+    ai_scroll = """<script>(function(){var t=document.getElementById('ai-check'); if(t && t.scrollIntoView){ try{ t.scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){ t.scrollIntoView(); } }})();</script>""" if (ai_result is not None or ai_error) else ""
 
     body = f"""
 <div class="tape-strip" aria-hidden="true"></div>
@@ -355,12 +427,13 @@ def _results(result, cv_text, job_text, ai_result=None, ai_error=None) -> str:
   }});
 }})();
 </script>
-<h2>Improve with AI (optional)</h2>
+<h2 id="ai-check">Improve with AI (optional)</h2>
 {ai_html}
 {ai_err}
+{ai_scroll}
 <details class="expander"><summary>How this score works</summary><div class="exp-body">
 <p>RoleFit compares your CV and the job post word by word (TF-IDF cosine similarity) and checks a built-in list of skills. Raw text similarity on its own runs low (usually 0.1–0.4), so we calibrate it to a 0–100 score: raw similarity {result["raw_cosine"]:.2f} and skill overlap {int(round(result["skill_overlap"] * 100))}% combine into {score}%. Green skills are in both texts. Amber skills are in the job post but not your CV — add real evidence for them rather than just listing the words.</p>
-<p class="small-note">Offline scoring uses word matching plus a built-in skills list. Optional AI (Gemini) is off by default and only runs if the owner adds a key in Secrets.</p>
+<p class="small-note">Offline scoring uses word matching plus a built-in skills list. Optional AI (Gemini), when switched on for this deployment, sends your CV and job text to Google Gemini only when you press Run AI check.</p>
 </div></details>
 <form method="post" action="{url_for('analyze')}">
   <input type="hidden" name="cv_paste" value="{html.escape(cv_text, quote=True)}">
@@ -381,11 +454,20 @@ def home():
 def input_screen():
     cv_text = job_text = ""
     sample_title = None
-    if request.args.get("sample"):
-        pair = random.choice(SAMPLE_PAIRS)
+    sample_index = None
+    # "action=sample" also accepted: older cached pages submitted the input
+    # form as a GET, which drops the ?sample=1 from the formaction URL.
+    if request.args.get("sample") or request.args.get("action") == "sample":
+        try:
+            exclude = int(request.args.get("exclude"))
+        except (TypeError, ValueError):
+            exclude = None
+        choices = [i for i in range(len(SAMPLE_PAIRS)) if i != exclude] or list(range(len(SAMPLE_PAIRS)))
+        sample_index = random.choice(choices)
+        pair = SAMPLE_PAIRS[sample_index]
         cv_text, job_text = pair["cv"], pair["job"]
-        sample_title = f"Sample {SAMPLE_PAIRS.index(pair) + 1}/10 — {pair['title']}"
-    return _page(_input(cv_text=cv_text, job_text=job_text, sample_title=sample_title))
+        sample_title = f"Sample {sample_index + 1}/{len(SAMPLE_PAIRS)} — {pair['title']}"
+    return _page(_input(cv_text=cv_text, job_text=job_text, sample_title=sample_title, sample_index=sample_index))
 
 
 @app.route("/analyze", methods=["POST"])

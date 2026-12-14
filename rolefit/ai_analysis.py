@@ -1,7 +1,9 @@
 """Optional Gemini AI layer for RoleFit.
 
 Offline scorer stays default. AI is opt-in and only runs when a key is
-configured via Streamlit Secrets (GEMINI_API_KEY) or env var GEMINI_API_KEY.
+configured via the GEMINI_API_KEY environment variable, set server-side
+by the deployment (never in code; the legacy Streamlit name is kept
+only for the old standalone Streamlit copy).
 Never hardcode a key. Never log the key.
 Uses stdlib urllib so no extra dependency is needed.
 """
@@ -18,7 +20,7 @@ _TIMEOUT = 30
 
 
 def get_api_key() -> str | None:
-    """Try Streamlit secrets, then env. Return None if not configured."""
+    """Try legacy Streamlit secrets if present, then env. Return None if not configured."""
     # Streamlit secrets
     try:
         import streamlit as st
@@ -63,7 +65,7 @@ def analyze_with_gemini(cv_text: str, job_text: str, api_key: str | None = None)
     """Call Gemini and return parsed dict. Raises RuntimeError on failure."""
     key = (api_key or get_api_key() or "").strip()
     if not key:
-        raise RuntimeError("AI is not enabled. Add GEMINI_API_KEY in Streamlit Secrets to use Improve with AI.")
+        raise RuntimeError("AI is not enabled on this deployment yet. Offline scoring still works.")
     if not cv_text or not job_text:
         raise RuntimeError("Both CV text and job text are required.")
 
@@ -98,9 +100,9 @@ def analyze_with_gemini(cv_text: str, job_text: str, api_key: str | None = None)
         except Exception:
             pass
         if e.code == 400:
-            raise RuntimeError(f"AI request was rejected. Check your GEMINI_API_KEY in Secrets and try again{detail}") from None
+            raise RuntimeError(f"AI request was rejected. Check that GEMINI_API_KEY is set on the server and try again{detail}") from None
         if e.code == 401 or e.code == 403:
-            raise RuntimeError(f"AI key was not accepted. Check GEMINI_API_KEY in Streamlit Secrets{detail}") from None
+            raise RuntimeError(f"AI key was not accepted. Check that GEMINI_API_KEY is set on the server{detail}") from None
         if e.code == 429:
             raise RuntimeError(f"AI free quota is busy right now. Try again in a minute{detail}") from None
         raise RuntimeError(f"AI service returned an error ({e.code}){detail}. Offline score is still above.") from None
