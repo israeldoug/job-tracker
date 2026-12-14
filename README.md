@@ -50,9 +50,14 @@ RoleFit only: `cd rolefit && python3 flask_app.py` (port 5002).
 - Same three screens: home → input (paste text / upload PDF, live word counts) → results
   (score out of 100, band, skills found/missing chips, quick summary + Copy, optional AI).
 - Same scoring: `matcher.compute_match` (TF-IDF + skill overlap) — copied unchanged.
-- Same design: `atelier.css` is the live Streamlit app's exact stylesheet; the Flask
+- Same design: `atelier.css` is the original Streamlit app's exact stylesheet; the Flask
   templates reuse its classes and markup. Verified side-by-side against the live app.
 - Optional AI: set the `GEMINI_API_KEY` env var (PythonAnywhere Web tab env) — offline scoring works without it.
+
+## Live
+
+- Job Tracker: https://israeldoug.pythonanywhere.com/
+- RoleFit: https://israeldoug.pythonanywhere.com/rolefit/
 
 ## Screenshots
 
@@ -86,8 +91,8 @@ between visits. `wsgi.py` is the WSGI entry point PythonAnywhere loads.
    ```
 
 6. Set the project path to the repo folder, then hit **Reload**.
-7. Open `https://<username>.pythonanywhere.com/` (Job Tracker) and
-   `https://<username>.pythonanywhere.com/rolefit/` (RoleFit).
+7. Open `https://israeldoug.pythonanywhere.com/` (Job Tracker) and
+   `https://israeldoug.pythonanywhere.com/rolefit/` (RoleFit).
 
 Note: the free web app must be renewed manually about once a month
 (one tap on the Web tab). No secrets are committed here.
